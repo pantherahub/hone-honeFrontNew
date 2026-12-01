@@ -22,15 +22,22 @@
       <img [src]="previewFile" class="w-full" />
     } @else {
       <ngx-doc-viewer
-        [url]="previewFile"
+        [url]="viewerUrl"
+        [viewer]="viewerType"
         class="w-full h-[60vh]"
         (loaded)="onDocumentLoaded()"
-        [googleCheckInterval]="1500"
-        [googleMaxChecks]="15"
-        disableContent="popout-hide"
+        [googleCheckInterval]="8000"
+        [googleMaxChecks]="2"
+        [disableContent]="viewerType === 'url' ? 'none' : 'popout-hide'"
       ></ngx-doc-viewer>
     }
   </div>
+
+  @if (!isImage) {
+    <p class="text-xs text-gray-500 dark:text-gray-400">
+      ¿El documento no se ve o se queda en blanco? Pulsa el botón "Abrir documento" para verlo o descargarlo directamente.
+    </p>
+  }
 
   <div class="flex flex-wrap justify-end gap-2">
     <app-button
