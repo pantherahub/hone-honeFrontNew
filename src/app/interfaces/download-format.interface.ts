@@ -13,7 +13,7 @@ export interface DownloadFormatFile {
 export interface DownloadFormat {
   idDownloadFormat: number;
   displayName: string;
-  files: DownloadFormatFile[];
+  file: DownloadFormatFile;
 }
 
 export interface DownloadFormatGroup {

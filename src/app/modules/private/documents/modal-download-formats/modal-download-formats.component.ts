@@ -110,9 +110,7 @@ export class ModalDownloadFormatsComponent implements OnInit {
   ): Promise<void> {
     if (this.isDownloading || !formats.length) return;
 
-    const files = formats
-      .flatMap(format => format.files)
-      .map(file => ({ url: file.url, name: file.nameOriginal, size: file.size }));
+    const files = formats.map(({ file }) => ({ url: file.url, name: file.nameOriginal, size: file.size }));
 
     // No se descarga nada solo: varias descargas automáticas seguidas suelen ser bloqueadas por el navegador
     if (this.downloadService.exceedsZipLimit(files)) {

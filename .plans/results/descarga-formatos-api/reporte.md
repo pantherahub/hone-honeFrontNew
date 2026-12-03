@@ -43,6 +43,6 @@ Se verificó con `curl` que el blob de Azure permite CORS, por eso el ZIP en el 
 ## 6. Técnico (para otra IA)
 - `DownloadService.downloadFiles(files, zipName): Promise<boolean>`: 1 archivo -> `fetchBlob` + `triggerBlobDownload`; >1 -> `Promise.all(fetchBlob)` -> `zipSync(entries, {level: 0})`. `getUniqueName` agrega " (n)" antes de la extensión.
 - Modal: inyecta `ModalComponent` para cerrar; selección en `Set<number>` de `idDownloadFormat`; `downloadingKey: number | 'selected' | 'all' | null` controla spinners y bloquea descargas simultáneas.
-- Template asume que todo formato trae `files[0]` (el backend descarta formatos sin archivos).
+- Cambio de contrato del backend (commit `8a530d3b` de la API, 2026-12-03): cada formato tiene UN archivo, `file` (objeto), ya no `files` (lista); un archivo sigue pudiéndose compartir entre formatos. El front se ajustó (interfaz, modal). Por eso el caso límite de "un formato con varios archivos" ya no existe.
 - `exceedsZipLimit(files)` suma `size`; el modal lo usa para frenar la descarga y avisar (no hay descarga automática de varios archivos sueltos porque el navegador la suele bloquear).
 - `getDownloadFormats$()` traga errores (botón oculto) para no romper el flujo de modales iniciales.

@@ -33,15 +33,13 @@
 
               <label [attr.for]="'format-' + format.idDownloadFormat" class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
                 <svg class="w-5 h-5 shrink-0 text-gray-600">
-                  <use [attr.xlink:href]="'/assets/icons/outline/files-folders.svg#' + (isPdf(format.files[0].format) ? 'file-pdf' : 'file-lines')" />
+                  <use [attr.xlink:href]="'/assets/icons/outline/files-folders.svg#' + (isPdf(format.file.format) ? 'file-pdf' : 'file-lines')" />
                 </svg>
                 <div class="flex flex-col gap-1 min-w-0">
                   <span class="text-sm font-normal text-main-blue1h leading-4">{{ format.displayName }}</span>
-                  @for (file of format.files; track file.idFile) {
-                    <span class="text-xs text-gray-600 leading-4 truncate">
-                      {{ file.nameOriginal }} · {{ file.size | formatFileBytes }}
-                    </span>
-                  }
+                  <span class="text-xs text-gray-600 leading-4 truncate">
+                    {{ format.file.nameOriginal }} · {{ format.file.size | formatFileBytes }}
+                  </span>
                 </div>
               </label>
 
