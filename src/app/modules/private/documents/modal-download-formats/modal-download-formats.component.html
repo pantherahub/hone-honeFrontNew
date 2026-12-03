@@ -1,0 +1,99 @@
+@if (loading) {
+  <p class="text-sm text-gray-600 py-6 text-center">Cargando formatos...</p>
+} @else if (loadError) {
+  <div class="flex flex-col gap-4">
+    <app-alert
+      variant="danger"
+      title="No pudimos cargar los formatos"
+      text="Por favor intenta de nuevo. Si el problema continúa, comunícate con soporte.">
+    </app-alert>
+    <div class="flex flex-wrap justify-end gap-2">
+      <app-button (onClick)="closeModal()" variant="gray" styleType="soft" size="md" customClass="leading-4">
+        Cerrar
+      </app-button>
+      <app-button (onClick)="loadFormats()" variant="primary" styleType="solid" size="md" customClass="leading-4">
+        Reintentar
+      </app-button>
+    </div>
+  </div>
+} @else {
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4 max-h-[60vh] overflow-y-auto pr-1">
+      @for (group of groups; track group.idTypeDownloadFormat) {
+        <section class="flex flex-col gap-2">
+          <h4 class="text-sm font-semibold leading-4 text-main-blue1h">{{ group.name }}</h4>
+          <hr class="h-px bg-gray-300 border-0">
+
+          @for (format of group.formats; track format.idDownloadFormat) {
+            <div class="flex items-center gap-3 bg-gray-100 rounded-xl p-3">
+              <app-checkbox
+                [id]="'format-' + format.idDownloadFormat"
+                [checked]="isSelected(format)"
+                (onClick)="toggleSelection(format)" />
+
+              <label [attr.for]="'format-' + format.idDownloadFormat" class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                <svg class="w-5 h-5 shrink-0 text-gray-600">
+                  <use [attr.xlink:href]="'/assets/icons/outline/files-folders.svg#' + (isPdf(format.files[0].format) ? 'file-pdf' : 'file-lines')" />
+                </svg>
+                <div class="flex flex-col gap-1 min-w-0">
+                  <span class="text-sm font-normal text-main-blue1h leading-4">{{ format.displayName }}</span>
+                  @for (file of format.files; track file.idFile) {
+                    <span class="text-xs text-gray-600 leading-4 truncate">
+                      {{ file.nameOriginal }} · {{ file.size | formatFileBytes }}
+                    </span>
+                  }
+                </div>
+              </label>
+
+              <app-button
+                (onClick)="downloadOne(format)"
+                variant="primary"
+                styleType="ghost"
+                size="sm"
+                customClass="shrink-0"
+                [disabled]="isDownloading"
+                [loading]="downloadingKey === format.idDownloadFormat">
+                @if (downloadingKey !== format.idDownloadFormat) {
+                  <svg class="w-4 h-4">
+                    <use xlink:href="/assets/icons/outline/general.svg#download" />
+                  </svg>
+                }
+                <span class="sr-only">Descargar {{ format.displayName }}</span>
+              </app-button>
+            </div>
+          }
+        </section>
+      } @empty {
+        <p class="text-sm text-gray-600 py-6 text-center">No hay formatos disponibles para tu cuenta.</p>
+      }
+    </div>
+
+    <div class="flex flex-wrap justify-end gap-2">
+      <app-button (onClick)="closeModal()" variant="gray" styleType="soft" size="md" customClass="leading-4">
+        Cerrar
+      </app-button>
+      @if (allFormats.length) {
+        <app-button
+          (onClick)="downloadSelected()"
+          variant="primary"
+          styleType="soft"
+          size="md"
+          customClass="leading-4"
+          [disabled]="!selectedCount || isDownloading"
+          [loading]="downloadingKey === 'selected'">
+          Descargar seleccionados ({{ selectedCount }})
+        </app-button>
+        <app-button
+          (onClick)="downloadAll()"
+          variant="primary"
+          styleType="solid"
+          size="md"
+          customClass="leading-4"
+          [disabled]="isDownloading"
+          [loading]="downloadingKey === 'all'">
+          Descargar todos
+        </app-button>
+      }
+    </div>
+  </div>
+}
