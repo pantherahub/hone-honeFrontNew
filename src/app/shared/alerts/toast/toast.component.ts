@@ -20,7 +20,7 @@ export class ToastComponent implements OnInit {
     success: 'general.svg#check',
     danger: 'general.svg#close-circle',
     info: 'general.svg#info-circle',
-    warning: 'general.svg#warning'
+    warning: 'general.svg#exclamation-circle'
   };
 
   colorMap = {
