@@ -13,10 +13,10 @@ import { FileViewerComponent } from 'src/app/shared/overlays/modals/file-viewer/
 import { CommonModule } from '@angular/common';
 import { TooltipComponent } from 'src/app/shared/ui/overlays/tooltip/tooltip.component';
 import { ModalEditDocumentComponent } from './modal-edit-document/modal-edit-document.component';
-import { DocumentConfig, DownloadService } from 'src/app/services/download/download.service';
+import { ModalDownloadFormatsComponent } from './modal-download-formats/modal-download-formats.component';
+import { DownloadFormatsService } from 'src/app/services/download-formats/download-formats.service';
 import { ToastService } from 'src/app/services/toast/toast.service';
 import { CompliancePercentInterface, LoadedPercentInterface, PercentInterface } from 'src/app/interfaces/doc-percent.interface';
-import { environment } from 'src/environments/environment';
 import { CatalogService } from 'src/app/services/catalog/catalog.service';
 import { BadgeConfig } from 'src/app/types/badge-config.type';
 import { DisclaimerFormComponent } from 'src/app/shared/overlays/modals/disclaimer-form/disclaimer-form.component';
@@ -43,7 +43,7 @@ export class DocumentsComponent implements OnInit, AfterViewInit, OnDestroy {
   loading: boolean = false;
   loadingPercent: boolean = false;
   loadingDocs: boolean = false;
-  loadManualDownload: boolean = false;
+  hasDownloadFormats: boolean = false;
 
   percentData: CompliancePercentInterface | undefined;
   approvedPercentData: LoadedPercentInterface | undefined;
@@ -82,33 +82,6 @@ export class DocumentsComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   };
 
-  private downloadConfigs: Record<string, DocumentConfig> = {
-    '8-9': {
-      files: [
-        { url: `${environment.s3AssetsHost}docs-prestadores-axa-gestion-preventiva.zip`, name: 'Documentos para diligenciar axa gestión preventiva.zip' }
-      ],
-      displayName: 'Documentos obligatorios a diligenciar',
-    },
-    '8-*': {
-      files: [
-        { url: `${environment.s3AssetsHost}docs-prestadores-axa.zip`, name: 'Documentos para diligenciar axa.zip' },
-      ],
-      displayName: 'Documentos obligatorios a diligenciar',
-    },
-    '13-7': {
-      files: [
-        { url: `${environment.s3AssetsHost}carta_mipres.pdf`, name: 'Carta_Mipres.pdf' }
-      ],
-      displayName: 'Carta Mipres a diligenciar',
-    },
-    '15-3': {
-      files: [
-        { url: `${environment.s3AssetsHost}documentos-prestadores-ips-colsanitas.zip`, name: 'Documentos para diligenciar colsanitas.zip' }
-      ],
-      displayName: 'Documentos obligatorios a diligenciar',
-    },
-  };
-
   private readonly documentIdsAlwaysUpdatable: number[] = [
     8, // Habilitación (REPS)
     132, // Registro especial de habilitacion (REPS) [SURA]
@@ -125,7 +98,7 @@ export class DocumentsComponent implements OnInit, AfterViewInit, OnDestroy {
     private router: Router,
     private modalService: ModalService,
     private alertService: AlertService,
-    private downloadService: DownloadService,
+    private downloadFormatsService: DownloadFormatsService,
     private toastService: ToastService,
     private catalogService: CatalogService,
     private disclaimerService: DisclaimerService,
@@ -140,7 +113,8 @@ export class DocumentsComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(
         switchMap(() => forkJoin([
           this.getDocumentPercent$(),
-          this.getDocuments$()
+          this.getDocuments$(),
+          this.getDownloadFormats$()
         ])),
         takeUntil(this.destroy$),
         finalize(() => {
@@ -462,7 +436,7 @@ export class DocumentsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   showFormatsBtnPopover() {
-    if (!this.getCurrentDownloadConfig() || this.formatsBtnPopoverShown) return;
+    if (!this.hasDownloadFormats || this.formatsBtnPopoverShown) return;
     this.formatsBtnPopoverShown = true;
     this.formatsBtnPopoverVisible = true;
   }
@@ -578,31 +552,26 @@ export class DocumentsComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  getCurrentDownloadConfig(): DocumentConfig | null {
-    const clientId = this.clientSelected?.idClientHoneSolutions;
-    const providerType = this.clientSelected?.idTypeProvider;
-    if (!clientId || !providerType) return null;
+  getDownloadFormats$(): Observable<void> {
+    const { idProvider, idClientHoneSolutions } = this.clientSelected;
 
-    const keyExact = `${clientId}-${providerType}`;
-    const keyWildcard = `${clientId}-*`;
-
-    return this.downloadConfigs[keyExact] || this.downloadConfigs[keyWildcard] || null;
+    return this.downloadFormatsService.getAllByClient(idClientHoneSolutions, idProvider).pipe(
+      tap(groups => {
+        this.hasDownloadFormats = groups.some(group => group.formats.length > 0);
+      }),
+      map(() => void 0),
+      catchError(() => {
+        this.hasDownloadFormats = false;
+        return of(void 0);
+      })
+    );
   }
 
-  downloadClientDocs() {
+  openDownloadFormatsModal(): void {
     this.formatsBtnPopoverVisible = false;
-    const config = this.getCurrentDownloadConfig();
-    if (!config) return;
-
-    let downloadsInProgress = config.files.length;
-    this.loadManualDownload = true;
-    config.files.forEach(doc => {
-      this.downloadService.saveFile(doc.url, doc.name, () => {
-        downloadsInProgress--;
-        if (downloadsInProgress === 0) {
-          this.loadManualDownload = false;
-        }
-      });
+    this.modalService.open(ModalDownloadFormatsComponent, {
+      title: 'Formatos e instructivos',
+      customSize: 'max-w-[640px]',
     });
   }
 
